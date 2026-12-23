@@ -73,6 +73,18 @@ final class IdentitiesTest extends TestCase
         $this->identities->attach(new UserId('bob'), $this->proof(new UserId('alice')));
     }
 
+    #[Test]
+    public function onlyTheOwnerDetachesAnAddress(): void
+    {
+        $proof = $this->proof();
+        $this->identities->attach(new UserId('bob'), $proof);
+
+        $this->assertFalse($this->identities->detach(new UserId('alice'), $proof->type, $proof->address));
+        $this->assertSame('bob', $this->identities->ownerOf($proof)?->value);
+        $this->assertTrue($this->identities->detach(new UserId('bob'), $proof->type, $proof->address));
+        $this->assertNull($this->identities->ownerOf($proof));
+    }
+
     private function proof(UserId|null $startedBy = null): Proof
     {
         return new Proof(

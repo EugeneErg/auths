@@ -3,9 +3,19 @@
 A framework-agnostic authentication core for PHP 8.3+. It answers one question — does this person own this address? —
 and leaves accounts, sessions and texts to the application.
 
-> In development, no release yet. Ready: codes sent to an address (`Otp`), OAuth and OpenID Connect (`OAuth`),
-> passwords (`Password`) and owners of addresses (`Identities`). Codes the user sends to us are still in the old
-> `AuthService`, which is deprecated: do not use it.
+```shell
+composer require eugene-erg/auths
+```
+
+| The user… | Class | Gives |
+|---|---|---|
+| enters a code sent to their address | `Otp` | `Proof` |
+| comes back from Google, GitHub… | `OAuth` | `Proof` and the account there |
+| sends a code from the site to a bot | `InboundCode` | `Proof` |
+| enters a login and a password | `Password` | `UserId` |
+
+A `Proof` says who owns an address; `Identities` tells which user has it, or attaches it to one. Until 1.0 a minor
+version may change what is public.
 
 ## Sign in by a code
 
@@ -31,6 +41,8 @@ $started = $otp->start($address, new Action('attach'), $currentUserId);
 $proof = $otp->verify($started->id, $code, new Action('attach'));
 $result = $identities->attach($currentUserId, $proof); // Attached, AlreadyAttached or OwnedByAnother
 ```
+
+`detach()` takes an address away from its owner. Check first that they can still sign in without it.
 
 To confirm an action, check whose the address is: `$identities->ownerOf($proof)` must be the current user. The proof
 alone only says that the code came to the address it was sent to.
@@ -61,6 +73,36 @@ $userId = $identities->ownerOf($finished->proof);
   DELETE FROM authorizations WHERE state_hash = :hash AND expires_at > :now RETURNING *;
   ```
 
+## Sign in by a message to a bot
+
+```php
+$telegram = new InboundCode(new ProviderType('telegram'), $requests, $clock);
+
+// 1. On the site: keep the token in a cookie, show the code or a link https://t.me/your_bot?start=<code>
+$started = $telegram->start($signIn, origin: 'Chrome, Berlin');
+
+// 2. In the bot: say what is asked for and where from, with buttons "Yes, it is me" and "No"
+$pending = $telegram->find($codeFromMessage); // null: wrong or expired
+// …and after "Yes"
+$telegram->approve($code, new ChannelAddress($telegramUserId));
+
+// 3. On the site, every few seconds: null until it is approved
+$proof = $telegram->finish($cookie, $signIn);
+```
+
+- **Always ask before `approve()`.** Somebody can start a sign-in at home and talk a user into sending the code: by
+  approving, the user lets them in. The question, with the place, is what stops it.
+- **Check that the webhook comes from the messenger** (in Telegram, the header `X-Telegram-Bot-Api-Secret-Token`).
+- **Not for SMS or email**: the sender of those is easy to forge. Use `Otp` there.
+- `approve()` and `remove()` of the repository must be atomic:
+
+  ```sql
+  UPDATE inbound_requests SET approved_by = :sender
+  WHERE code_hash = :hash AND approved_by IS NULL AND expires_at > :now;
+
+  DELETE FROM inbound_requests WHERE browser_token_hash = :hash;
+  ```
+
 ## Sign in by a password
 
 The package stores no passwords. The application keeps the hash, where it keeps its users, and gives it by
@@ -86,9 +128,9 @@ $userId = $password->verify($login, $enteredPassword);
 
 ## What the application does
 
-- **Implements** `CodeSenderInterface`, `ChallengeRepositoryInterface` and `IdentityRepositoryInterface`, and what OAuth
-  and passwords need. The methods of the repositories must be atomic, or the limits can be passed by requests made at
-  the same time:
+- **Implements** `CodeSenderInterface`, `ChallengeRepositoryInterface` and `IdentityRepositoryInterface`, and the
+  repositories of the other ways you use. Their methods must be atomic, or the limits can be passed by requests made
+  at the same time:
 
   ```sql
   -- attempt(): no row returned means null
@@ -101,9 +143,13 @@ $userId = $password->verify($login, $enteredPassword);
   -- claim(): true when one row was added; needs UNIQUE (type, address)
   INSERT INTO identities (type, address, user_id, created_at)
   VALUES (:type, :address, :user_id, :now) ON CONFLICT DO NOTHING;
+
+  -- release(): true when one row was removed
+  DELETE FROM identities WHERE type = :type AND address = :address AND user_id = :user_id;
   ```
 
-  `add()` of challenges and of attempts counts and inserts, so it needs a lock on the address or the key (in PostgreSQL, `pg_advisory_xact_lock`).
+  `add()` of challenges and of attempts counts and inserts, so it needs a lock on the address or
+  the key (in PostgreSQL, `pg_advisory_xact_lock`).
 - **Normalizes addresses** before `start()`: `A@example.com` and `a@example.com` are two addresses here.
 - **Limits requests by IP**: the package limits them by address only.
 - **Never tells that an address has an account**: no "unknown email" on sign-in, no "already registered" before the code

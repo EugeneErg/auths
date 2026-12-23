@@ -27,4 +27,11 @@ interface IdentityRepositoryInterface
         UserId $userId,
         DateTimeImmutable $createdAt,
     ): bool;
+
+    /**
+     * Takes the address away from the user. Must be atomic.
+     *
+     * @return bool false when it is not theirs: nothing is changed then
+     */
+    public function release(ProviderType $type, ChannelAddress $address, UserId $userId): bool;
 }
