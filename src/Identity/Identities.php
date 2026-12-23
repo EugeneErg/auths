@@ -31,6 +31,17 @@ final readonly class Identities
     }
 
     /**
+     * What the user can sign in by, for a page of settings and before detach(): that something is left. A password is not
+     * among them.
+     *
+     * @return list<Identity> the first attached first
+     */
+    public function of(UserId $userId): array
+    {
+        return $this->identities->findByUser($userId);
+    }
+
+    /**
      * @throws ProofOfAnotherUserException when the proof was started by another signed-in user
      */
     public function attach(UserId $userId, Proof $proof): AttachResult

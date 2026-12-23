@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Auths\Testing;
 
 use DateTimeImmutable;
+use EugeneErg\Auths\Identity\Identity;
 use EugeneErg\Auths\Identity\IdentityRepositoryInterface;
 use EugeneErg\Auths\ValueObjects\ChannelAddress;
 use EugeneErg\Auths\ValueObjects\ProviderType;
@@ -19,6 +20,26 @@ use EugeneErg\Auths\ValueObjects\UserId;
 trait IdentityPromises
 {
     abstract protected function identities(): IdentityRepositoryInterface;
+
+    public function testAddressesOfAUserComeFromTheFirstGiven(): void
+    {
+        self::assertSame([], $this->identities()->findByUser($this->userId()));
+
+        $this->claim('telegram', '100', $this->userId(), '2026-01-03');
+        $this->claim('email', 'a@example.com', $this->userId(), '2026-01-01');
+        $this->claim('google', 'aZ', $this->anotherUserId(), '2026-01-01');
+        $this->claim('email', 'b@example.com', $this->userId(), '2026-01-02');
+        $this->claim('google', 'aZ', $this->userId(), '2026-01-04');
+
+        $email = new Identity(new ProviderType('email'), new ChannelAddress('a@example.com'), new DateTimeImmutable('2026-01-01'));
+        $another = new Identity(new ProviderType('email'), new ChannelAddress('b@example.com'), new DateTimeImmutable('2026-01-02'));
+        $telegram = new Identity(new ProviderType('telegram'), new ChannelAddress('100'), new DateTimeImmutable('2026-01-03'));
+        self::assertEquals([$email, $another, $telegram], $this->identities()->findByUser($this->userId()));
+        self::assertCount(1, $this->identities()->findByUser($this->anotherUserId()));
+
+        $this->release('a@example.com', $this->userId());
+        self::assertEquals([$another, $telegram], $this->identities()->findByUser($this->userId()));
+    }
 
     public function testAnAddressIsGivenToTheFirstWhoClaimsIt(): void
     {
@@ -83,13 +104,13 @@ trait IdentityPromises
         return $this->identities()->findOwner(new ProviderType($type), new ChannelAddress($address));
     }
 
-    private function claim(string $type, string $address, UserId $userId): bool
+    private function claim(string $type, string $address, UserId $userId, string $at = '2026-01-01'): bool
     {
         return $this->identities()->claim(
             new ProviderType($type),
             new ChannelAddress($address),
             $userId,
-            new DateTimeImmutable('2026-01-01'),
+            new DateTimeImmutable($at),
         );
     }
 

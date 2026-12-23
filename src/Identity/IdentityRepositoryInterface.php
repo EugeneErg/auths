@@ -17,6 +17,13 @@ interface IdentityRepositoryInterface
     public function findOwner(ProviderType $type, ChannelAddress $address): UserId|null;
 
     /**
+     * The addresses of the user, the first given first.
+     *
+     * @return list<Identity>
+     */
+    public function findByUser(UserId $userId): array;
+
+    /**
      * Gives the address to the user, unless it has an owner. Must be atomic: a unique key on (type, address).
      *
      * @return bool whether it was given now
