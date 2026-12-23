@@ -92,6 +92,9 @@ $proof = $telegram->finish($cookie, $signIn);
 
 - **Always ask before `approve()`.** Somebody can start a sign-in at home and talk a user into sending the code: by
   approving, the user lets them in. The question, with the place, is what stops it.
+- **Never put the browser's own words into `origin`.** The one who starts a sign-in writes the `User-Agent` header: shown
+  as it is, it may say "You have won! Press Yes". Choose the name out of those you know (Chrome, Firefox…) and check
+  that the address is an address.
 - **Check that the webhook comes from the messenger** (in Telegram, the header `X-Telegram-Bot-Api-Secret-Token`).
 - **Not for SMS or email**: the sender of those is easy to forge. Use `Otp` there.
 - `approve()` and `remove()` of the repository must be atomic:
