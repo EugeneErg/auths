@@ -36,4 +36,15 @@ final class InMemoryIdentities implements IdentityRepositoryInterface
 
         return true;
     }
+
+    public function release(ProviderType $type, ChannelAddress $address, UserId $userId): bool
+    {
+        if ($this->findOwner($type, $address)?->value !== $userId->value) {
+            return false;
+        }
+
+        unset($this->owners[$type->value . '|' . $address->value]);
+
+        return true;
+    }
 }

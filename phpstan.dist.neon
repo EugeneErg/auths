@@ -1,6 +1,5 @@
 # https://phpstan.org
 includes:
-  - phpstan-baseline.neon
   # Включение самых свежих и строгих правил, которые еще не вошли в основной релиз
   - phar://phpstan.phar/conf/bleedingEdge.neon
 

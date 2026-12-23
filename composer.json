@@ -1,13 +1,11 @@
 {
   "name": "eugene-erg/auths",
-  "description": "Framework-agnostic authentication core: proves that a person owns an address, by code, OAuth or password",
+  "description": "Framework-agnostic authentication core: proves that a person owns an address, by a code, OAuth or a messenger, and checks passwords",
   "type": "library",
   "license": "MIT",
   "require": {
     "php": "^8.3",
-    "psr/clock": "^1.0",
-    "psr/container": "^2.0",
-    "psr/http-message": "^2.0"
+    "psr/clock": "^1.0"
   },
   "require-dev": {
     "friendsofphp/php-cs-fixer": "^3.95",

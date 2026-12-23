@@ -6,11 +6,13 @@ namespace EugeneErg\Auths\Identity;
 
 use EugeneErg\Auths\Exceptions\ProofOfAnotherUserException;
 use EugeneErg\Auths\Proof;
+use EugeneErg\Auths\ValueObjects\ChannelAddress;
+use EugeneErg\Auths\ValueObjects\ProviderType;
 use EugeneErg\Auths\ValueObjects\UserId;
 use Psr\Clock\ClockInterface;
 
 /**
- * Addresses of users. It takes a Proof everywhere, so an address nobody has confirmed cannot be looked up or attached.
+ * Addresses of users. An address nobody has confirmed cannot be looked up or attached: that takes a Proof.
  */
 final readonly class Identities
 {
@@ -44,5 +46,16 @@ final readonly class Identities
         return $this->ownerOf($proof)?->value === $userId->value
             ? AttachResult::AlreadyAttached
             : AttachResult::OwnedByAnother;
+    }
+
+    /**
+     * Needs no proof: people detach addresses they have lost. That the user has another way to sign in, and is who they
+     * say, is for the application to check.
+     *
+     * @return bool false when the address is not of this user
+     */
+    public function detach(UserId $userId, ProviderType $type, ChannelAddress $address): bool
+    {
+        return $this->identities->release($type, $address, $userId);
     }
 }
