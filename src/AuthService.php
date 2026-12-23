@@ -64,6 +64,9 @@ use Random\RandomException;
  *   verifyPassword($type, $login, $password)  — login+password
  *   handleWebhook($request, $type)            — входящий webhook с проверкой верификации
  *   attachIdentity / detachIdentity / ...     — прямое управление identity
+ *
+ * @deprecated being replaced by Otp and Identities; to be removed before the first release. Do not use it: a token of a
+ *             sent code passes verifyToken() without the code, and confirmCode() does not limit attempts
  */
 readonly class AuthService
 {
