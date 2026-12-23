@@ -52,7 +52,8 @@ final readonly class InboundCode
      * In the browser: makes a code to show.
      *
      * @param UserId|null $startedBy the signed-in user, when there is one
-     * @param string|null $origin where it is started, for the user to recognize: "Chrome, Berlin"
+     * @param string|null $origin where it is started, for the user to recognize: "Chrome, Berlin". Never the
+     *                            User-Agent as it is: it is written by whoever has started it
      */
     public function start(Action $action, UserId|null $startedBy = null, string|null $origin = null): StartedInboundCode
     {
