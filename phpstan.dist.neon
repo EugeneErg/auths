@@ -36,6 +36,8 @@ parameters:
   checkMissingVarTagTypehint: true
   checkMissingTypehints: true
   checkUninitializedProperties: true
+  additionalConstructors:
+    - PHPUnit\Framework\TestCase::setUp
   checkDynamicProperties: true
 
   # Логические и синтаксические проверки
