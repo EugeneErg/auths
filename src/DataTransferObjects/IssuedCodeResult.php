@@ -9,7 +9,7 @@ use EugeneErg\Auths\ValueObjects\AuthVerificationToken;
 /**
  * Результат withIssuedCode().
  * token — внутренний токен верификации
- * code  — строка кода для передачи пользователю (в deeplink, QR и т.д.)
+ * code  — строка кода для передачи пользователю (в deeplink, QR и т.д.).
  */
 final readonly class IssuedCodeResult
 {

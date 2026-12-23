@@ -1,8 +1,18 @@
 {
   "name": "eugene-erg/auths",
-  "description": "description",
-  "minimum-stability": "stable",
+  "description": "Framework-agnostic authentication core: proves that a person owns an address, by code, OAuth or password",
+  "type": "library",
   "license": "MIT",
+  "require": {
+    "php": "^8.3",
+    "psr/container": "^2.0",
+    "psr/http-message": "^2.0"
+  },
+  "require-dev": {
+    "friendsofphp/php-cs-fixer": "^3.95",
+    "phpstan/phpstan": "^2.2",
+    "phpunit/phpunit": "^12.5"
+  },
   "autoload": {
     "psr-4": {
       "EugeneErg\\Auths\\": "src/"
@@ -10,16 +20,17 @@
   },
   "autoload-dev": {
     "psr-4": {
-      "Tests\\": "tests/"
+      "EugeneErg\\Auths\\Tests\\": "tests/"
     }
   },
-  "require-dev": {
-    "phpunit/phpunit": "^12.5",
-    "friendsofphp/php-cs-fixer": "^3.95",
-    "phpstan/phpstan": "^2.2"
+  "config": {
+    "sort-packages": true
   },
-  "require": {
-    "psr/container": "^2.0",
-    "psr/http-message": "^2.0"
+  "minimum-stability": "stable",
+  "scripts": {
+    "lint": "php-cs-fixer fix --dry-run --diff",
+    "lint:fix": "php-cs-fixer fix",
+    "analyse": "phpstan analyse --memory-limit=1G",
+    "test": "phpunit"
   }
 }

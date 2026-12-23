@@ -13,7 +13,7 @@ use const E_USER_WARNING;
 /**
  * Контекст сценария, передаваемый через IncomingMessage::$responseTo.
  *
- * @property-read Scenario|null $parent Родительский сценарий (ленивая загрузка)
+ * @property Scenario|null $parent Родительский сценарий (ленивая загрузка)
  */
 final readonly class Scenario
 {
@@ -26,7 +26,7 @@ final readonly class Scenario
     ) {
     }
 
-    public function __get(string $name): Scenario|null
+    public function __get(string $name): self|null
     {
         if ($name === 'parent') {
             return $this->parent instanceof Closure ? ($this->parent)() : $this->parent;

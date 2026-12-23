@@ -32,7 +32,6 @@ use EugeneErg\Auths\Exceptions\AuthScenarioStepNotFoundException;
 use EugeneErg\Auths\ScenarioStarters\ScenarioContext;
 use EugeneErg\Auths\ScenarioStarters\ScenarioStarter;
 use EugeneErg\Auths\ValueObjects\Action;
-use EugeneErg\Auths\ValueObjects\ChannelAddress;
 use EugeneErg\Auths\ValueObjects\ProviderType;
 use EugeneErg\Auths\ValueObjects\ScenarioId;
 use EugeneErg\Auths\ValueObjects\ScenarioStepId;
@@ -47,7 +46,7 @@ use Psr\Http\Message\RequestInterface;
 readonly class ScenarioService
 {
     /**
-     * @param array<string, ProviderInterface>               $providers
+     * @param array<string, ProviderInterface> $providers
      * @param array<string, class-string<ScenarioInterface>> $scenarios
      *
      * @throws AuthScenarioNotFoundException
@@ -104,6 +103,7 @@ readonly class ScenarioService
         $now = new DateTimeImmutable();
 
         $address = $context->address;
+
         if ($address === null && $context->userId !== null) {
             $address = $this->readAuthIdentityRepository->findPrimary($context->userId, $type)?->address;
         }
@@ -149,7 +149,13 @@ readonly class ScenarioService
         );
 
         return $this->transaction->transaction(function () use (
-            $scenarioName, $type, $address, $now, $context, $result, $externalId,
+            $scenarioName,
+            $type,
+            $address,
+            $now,
+            $context,
+            $result,
+            $externalId,
         ): ScenarioStepId {
             $savedScenario = $this->writeScenarioRepository->create(
                 name: $scenarioName,
@@ -213,8 +219,8 @@ readonly class ScenarioService
         $lastStep = $this->readScenarioStepRepository->findLast(type: $type, address: $response->address);
 
         [$name, $current] = match (true) {
-            $namedStep !== null  => [$namedStep->scenarioName, $namedStep],
-            $lastStep !== null   => [$lastStep->scenarioName, $lastStep],
+            $namedStep !== null => [$namedStep->scenarioName, $namedStep],
+            $lastStep !== null => [$lastStep->scenarioName, $lastStep],
             $targetStep !== null => [$targetStep->scenarioName, $targetStep],
             $this->defaultScenario !== null => [$this->defaultScenario, null],
             default => throw new AuthScenarioNotFoundException(),
@@ -272,8 +278,15 @@ readonly class ScenarioService
         }
 
         return $this->transaction->transaction(function () use (
-            $current, $result, $name, $type, $response, $authIdentity,
-            $createdAt, $targetStep, $newStepExternalId,
+            $current,
+            $result,
+            $name,
+            $type,
+            $response,
+            $authIdentity,
+            $createdAt,
+            $targetStep,
+            $newStepExternalId,
         ): ScenarioStepId|ScenarioId|ScenarioResultInterface {
             $scenarioResult = $result instanceof ScenarioResultInterface
                 ? new ScenarioResult(
@@ -334,7 +347,9 @@ readonly class ScenarioService
     // Приватные методы
     // -------------------------------------------------------------------------
 
-    /** @throws AuthProviderNotFoundException */
+    /**
+     * @throws AuthProviderNotFoundException
+     */
     private function getProvider(ProviderType $type): ProviderInterface
     {
         if (!isset($this->providers[$type->value])) {
@@ -344,7 +359,9 @@ readonly class ScenarioService
         return $this->providers[$type->value];
     }
 
-    /** @throws AuthScenarioNotFoundException */
+    /**
+     * @throws AuthScenarioNotFoundException
+     */
     private function getScenarioName(ScenarioInterface $scenario): string
     {
         $name = array_search($scenario::class, $this->scenarios, true);
@@ -356,7 +373,9 @@ readonly class ScenarioService
         return (string) $name;
     }
 
-    /** @throws AuthScenarioNotFoundException|AuthScenarioResultNotFoundException */
+    /**
+     * @throws AuthScenarioNotFoundException|AuthScenarioResultNotFoundException
+     */
     private function makeResult(string $scenarioName, ScenarioResult $result): ScenarioResultInterface
     {
         if (!isset($this->scenarios[$scenarioName])) {
@@ -372,7 +391,9 @@ readonly class ScenarioService
         return ($results[$result->name])::fromArray($result->data);
     }
 
-    /** @throws AuthScenarioNotFoundException|AuthScenarioStepNotFoundException */
+    /**
+     * @throws AuthScenarioNotFoundException|AuthScenarioStepNotFoundException
+     */
     private function makeStep(string $scenarioName, string $stepName, array $data): ScenarioStepInterface
     {
         if (!isset($this->scenarios[$scenarioName])) {
@@ -388,7 +409,9 @@ readonly class ScenarioService
         return ($steps[$stepName])::fromArray($data);
     }
 
-    /** @throws AuthScenarioNotFoundException|AuthScenarioResultNotFoundException|AuthScenarioStepNotFoundException */
+    /**
+     * @throws AuthScenarioNotFoundException|AuthScenarioResultNotFoundException|AuthScenarioStepNotFoundException
+     */
     private function makeScenario(ScenarioStep $targetStep, ScenarioStep|null $current, array &$scenarios): Scenario
     {
         $result = new Scenario(
@@ -417,7 +440,9 @@ readonly class ScenarioService
         return $result;
     }
 
-    /** @throws AuthScenarioNotFoundException|AuthScenarioResultNotFoundException */
+    /**
+     * @throws AuthScenarioNotFoundException|AuthScenarioResultNotFoundException
+     */
     private function getScenarioResultName(string $scenarioName, ScenarioResultInterface $result): string
     {
         if (!isset($this->scenarios[$scenarioName])) {
@@ -433,7 +458,9 @@ readonly class ScenarioService
         return (string) $resultName;
     }
 
-    /** @throws AuthScenarioNotFoundException|AuthScenarioStepNotFoundException */
+    /**
+     * @throws AuthScenarioNotFoundException|AuthScenarioStepNotFoundException
+     */
     private function getStepName(string $scenarioName, ScenarioStepInterface $step): string
     {
         if (!isset($this->scenarios[$scenarioName])) {
