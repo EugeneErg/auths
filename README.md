@@ -42,7 +42,8 @@ $proof = $otp->verify($started->id, $code, new Action('attach'));
 $result = $identities->attach($currentUserId, $proof); // Attached, AlreadyAttached or OwnedByAnother
 ```
 
-`detach()` takes an address away from its owner. Check first that they can still sign in without it.
+`of()` lists what a user can sign in by. `detach()` takes an address away from its owner; check first that something is
+left: another address, or a password.
 
 To confirm an action, check whose the address is: `$identities->ownerOf($proof)` must be the current user. The proof
 alone only says that the code came to the address it was sent to.

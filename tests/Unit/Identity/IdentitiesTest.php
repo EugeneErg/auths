@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use EugeneErg\Auths\Exceptions\ProofOfAnotherUserException;
 use EugeneErg\Auths\Identity\AttachResult;
 use EugeneErg\Auths\Identity\Identities;
+use EugeneErg\Auths\Identity\Identity;
 use EugeneErg\Auths\Proof;
 use EugeneErg\Auths\Tests\Support\FrozenClock;
 use EugeneErg\Auths\Tests\Support\InMemoryIdentities;
@@ -24,6 +25,7 @@ use PHPUnit\Framework\TestCase;
  * @internal
  */
 #[CoversClass(Identities::class)]
+#[CoversClass(Identity::class)]
 #[CoversClass(ProofOfAnotherUserException::class)]
 #[UsesClass(Proof::class)]
 #[UsesClass(Action::class)]
@@ -83,6 +85,18 @@ final class IdentitiesTest extends TestCase
         $this->assertSame('bob', $this->identities->ownerOf($proof)?->value);
         $this->assertTrue($this->identities->detach(new UserId('bob'), $proof->type, $proof->address));
         $this->assertNull($this->identities->ownerOf($proof));
+    }
+
+    #[Test]
+    public function aUserSeesWhatTheySignInBy(): void
+    {
+        $proof = $this->proof();
+        $this->assertSame([], $this->identities->of(new UserId('bob')));
+        $this->identities->attach(new UserId('bob'), $proof);
+
+        $expected = new Identity($proof->type, $proof->address, (new FrozenClock())->now());
+        $this->assertEquals([$expected], $this->identities->of(new UserId('bob')));
+        $this->assertSame([], $this->identities->of(new UserId('alice')));
     }
 
     private function proof(UserId|null $startedBy = null): Proof
