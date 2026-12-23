@@ -3,9 +3,9 @@
 A framework-agnostic authentication core for PHP 8.3+. It answers one question — does this person own this address? —
 and leaves accounts, sessions and texts to the application.
 
-> In development, no release yet. Ready: codes sent to an address (`Otp`), OAuth and OpenID Connect (`OAuth`), and
-> owners of addresses (`Identities`). Passwords and codes the user sends to us are still in the old `AuthService`, which
-> is deprecated: do not use it.
+> In development, no release yet. Ready: codes sent to an address (`Otp`), OAuth and OpenID Connect (`OAuth`),
+> passwords (`Password`) and owners of addresses (`Identities`). Codes the user sends to us are still in the old
+> `AuthService`, which is deprecated: do not use it.
 
 ## Sign in by a code
 
@@ -61,10 +61,34 @@ $userId = $identities->ownerOf($finished->proof);
   DELETE FROM authorizations WHERE state_hash = :hash AND expires_at > :now RETURNING *;
   ```
 
+## Sign in by a password
+
+The package stores no passwords. The application keeps the hash, where it keeps its users, and gives it by
+`PasswordRepositoryInterface`.
+
+```php
+$hasher = new PasswordHasher();
+$password = new Password($passwordRepository, $attempts, $hasher, $clock);
+
+$hash = $hasher->hash($newPassword); // store it; UnacceptablePasswordException when it is too short or too long
+$userId = $password->verify($login, $enteredPassword);
+```
+
+- An unknown login and a wrong password are one `VerificationFailedException`, and take the same time. After 10 wrong
+  passwords in 15 minutes the login gets `TooManyAttemptsException`, whether there is such a user or not.
+- Hashes made by `password_hash()` before go on working, and are made anew with the settings of today on sign-in. Until
+  then a login with an old hash may answer in another time than an unknown one.
+- To reset a password, prove the address by `Otp` with an action of its own, find the user by `Identities::ownerOf()`
+  and store a new hash.
+- Bring logins to one form before you store and check them. Passwords with accents or "й" can be typed in two forms of
+  Unicode: normalize them to NFC, always or never.
+- Refusing passwords known from leaks is up to the application.
+
 ## What the application does
 
 - **Implements** `CodeSenderInterface`, `ChallengeRepositoryInterface` and `IdentityRepositoryInterface`, and what OAuth
-  needs. The methods of the repositories must be atomic, or the limits can be passed by requests made at the same time:
+  and passwords need. The methods of the repositories must be atomic, or the limits can be passed by requests made at
+  the same time:
 
   ```sql
   -- attempt(): no row returned means null
@@ -79,7 +103,7 @@ $userId = $identities->ownerOf($finished->proof);
   VALUES (:type, :address, :user_id, :now) ON CONFLICT DO NOTHING;
   ```
 
-  `add()` counts and inserts, so it needs a lock on the address (in PostgreSQL, `pg_advisory_xact_lock`).
+  `add()` of challenges and of attempts counts and inserts, so it needs a lock on the address or the key (in PostgreSQL, `pg_advisory_xact_lock`).
 - **Normalizes addresses** before `start()`: `A@example.com` and `a@example.com` are two addresses here.
 - **Limits requests by IP**: the package limits them by address only.
 - **Never tells that an address has an account**: no "unknown email" on sign-in, no "already registered" before the code
