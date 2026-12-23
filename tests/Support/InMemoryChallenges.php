@@ -66,7 +66,7 @@ final class InMemoryChallenges implements ChallengeRepositoryInterface
 
     public function consume(ChallengeId $id, DateTimeImmutable $now): bool
     {
-        if (isset($this->consumed[$id->value])) {
+        if (!isset($this->challenges[$id->value]) || isset($this->consumed[$id->value])) {
             return false;
         }
 

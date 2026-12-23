@@ -153,6 +153,30 @@ $userId = $password->verify($login, $enteredPassword);
 
   `add()` of challenges and of attempts counts and inserts, so it needs a lock on the address or
   the key (in PostgreSQL, `pg_advisory_xact_lock`).
+- **Checks its repositories.** They are easy to write almost right. The traits of `EugeneErg\Auths\Testing` hold the tests
+  of what they promise for PHPUnit, use them in tests of your own:
+
+  | Trait | Checks |
+  |---|---|
+  | `ChallengePromises` | `Otp\ChallengeRepositoryInterface` |
+  | `AuthorizationPromises` | `OAuth\AuthorizationRepositoryInterface` |
+  | `InboundRequestPromises` | `Inbound\InboundRequestRepositoryInterface` |
+  | `AttemptPromises`, `PasswordPromises` | `Password\AttemptRepositoryInterface`, `Password\PasswordRepositoryInterface` |
+  | `IdentityPromises` | `Identity\IdentityRepositoryInterface` |
+
+  ```php
+  final class DatabaseChallengesTest extends TestCase
+  {
+      use ChallengePromises;
+
+      protected function challenges(): ChallengeRepositoryInterface
+      {
+          return new DatabaseChallenges($this->connection); // an empty table for every test
+      }
+  }
+  ```
+
+  What two processes do at the same moment they cannot check: try that by yourself.
 - **Normalizes addresses** before `start()`: `A@example.com` and `a@example.com` are two addresses here.
 - **Limits requests by IP**: the package limits them by address only.
 - **Never tells that an address has an account**: no "unknown email" on sign-in, no "already registered" before the code
