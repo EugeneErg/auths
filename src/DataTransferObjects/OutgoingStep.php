@@ -10,7 +10,7 @@ use EugeneErg\Auths\Contracts\Scenario\ScenarioStepInterface;
 /**
  * Исходящий шаг сценария — ответ сценария пользователю.
  * nextStep     — следующий шаг для отправки
- * asNewMessage — true: начать новую цепочку; false: ответить в той же
+ * asNewMessage — true: начать новую цепочку; false: ответить в той же.
  */
 final readonly class OutgoingStep implements OutgoingMessageInterface
 {

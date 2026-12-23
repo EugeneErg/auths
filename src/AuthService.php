@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Auths;
 
+use DateInterval;
 use DateTimeImmutable;
 use EugeneErg\Auths\Contracts\Adapters\ProviderCallbackInterface;
 use EugeneErg\Auths\Contracts\Adapters\ProviderInterface;
@@ -13,6 +14,7 @@ use EugeneErg\Auths\Contracts\Repositories\Read\ReadAuthVerificationRepositoryIn
 use EugeneErg\Auths\Contracts\Repositories\Write\WriteAuthIdentityRepositoryInterface;
 use EugeneErg\Auths\Contracts\Repositories\Write\WriteAuthVerificationRepositoryInterface;
 use EugeneErg\Auths\Contracts\Scenario\ScenarioFactoryInterface;
+use EugeneErg\Auths\Contracts\Scenario\ScenarioInterface;
 use EugeneErg\Auths\Contracts\Scenario\ScenarioResultInterface;
 use EugeneErg\Auths\Contracts\TransactionInterface;
 use EugeneErg\Auths\DataTransferObjects\IssuedCodeResult;
@@ -24,12 +26,10 @@ use EugeneErg\Auths\Exceptions\AuthExceptionInterface;
 use EugeneErg\Auths\Exceptions\AuthIdentityNotFoundException;
 use EugeneErg\Auths\Exceptions\AuthProviderNotFoundException;
 use EugeneErg\Auths\Exceptions\AuthProviderUnsuitableException;
-use EugeneErg\Auths\Exceptions\AuthScenarioNotFoundException;
 use EugeneErg\Auths\Exceptions\AuthTypeAlreadyExistsException;
 use EugeneErg\Auths\Exceptions\AuthVerificationAlreadyUsedException;
 use EugeneErg\Auths\Exceptions\AuthVerificationExpiredException;
 use EugeneErg\Auths\Exceptions\AuthVerificationInvalidException;
-use EugeneErg\Auths\ScenarioStarters\AnonymousStarter;
 use EugeneErg\Auths\ScenarioStarters\AuthContext;
 use EugeneErg\Auths\ScenarioStarters\ScenarioContext;
 use EugeneErg\Auths\ValueObjects\Action;
@@ -39,6 +39,7 @@ use EugeneErg\Auths\ValueObjects\CodeType;
 use EugeneErg\Auths\ValueObjects\IssuedCode;
 use EugeneErg\Auths\ValueObjects\OAuthState;
 use EugeneErg\Auths\ValueObjects\ProviderType;
+use EugeneErg\Auths\ValueObjects\ScenarioId;
 use EugeneErg\Auths\ValueObjects\ScenarioStepId;
 use EugeneErg\Auths\ValueObjects\SentCode;
 use EugeneErg\Auths\ValueObjects\UserId;
@@ -317,7 +318,7 @@ readonly class AuthService
         RequestInterface $request,
         ProviderType $type,
         string|null $scenarioName = null,
-    ): ScenarioStepId|\EugeneErg\Auths\ValueObjects\ScenarioId|ScenarioResultInterface {
+    ): ScenarioStepId|ScenarioId|ScenarioResultInterface {
         $provider = $this->getProvider($type);
         $confirmedAction = null;
 
@@ -331,7 +332,9 @@ readonly class AuthService
     // Управление identity
     // -------------------------------------------------------------------------
 
-    /** @throws AuthExceptionInterface */
+    /**
+     * @throws AuthExceptionInterface
+     */
     public function attachIdentity(ProviderType $type, ChannelAddress $address, UserId $userId): void
     {
         $this->assertCanAttach($userId, $type);
@@ -346,7 +349,9 @@ readonly class AuthService
         });
     }
 
-    /** @throws AuthExceptionInterface */
+    /**
+     * @throws AuthExceptionInterface
+     */
     public function detachIdentity(ProviderType $type, ChannelAddress $address): void
     {
         $identity = $this->readAuthIdentityRepository->find($type, $address);
@@ -360,8 +365,10 @@ readonly class AuthService
         });
     }
 
-    /** @throws AuthExceptionInterface */
-    public function scheduleIdentityDelete(ProviderType $type, ChannelAddress $address, \DateInterval $delay): void
+    /**
+     * @throws AuthExceptionInterface
+     */
+    public function scheduleIdentityDelete(ProviderType $type, ChannelAddress $address, DateInterval $delay): void
     {
         $identity = $this->readAuthIdentityRepository->find($type, $address);
 
@@ -381,7 +388,9 @@ readonly class AuthService
     // Приватные методы
     // -------------------------------------------------------------------------
 
-    /** @throws AuthProviderNotFoundException */
+    /**
+     * @throws AuthProviderNotFoundException
+     */
     private function getProvider(ProviderType $type): ProviderInterface
     {
         if (!isset($this->providers[$type->value])) {
@@ -391,7 +400,9 @@ readonly class AuthService
         return $this->providers[$type->value];
     }
 
-    /** @throws AuthTypeAlreadyExistsException */
+    /**
+     * @throws AuthTypeAlreadyExistsException
+     */
     private function assertCanAttach(UserId $userId, ProviderType $type): void
     {
         if ($this->oneAccountPerProvider && $this->readAuthIdentityRepository->exists($userId, $type)) {
@@ -399,7 +410,9 @@ readonly class AuthService
         }
     }
 
-    /** @throws AuthVerificationExpiredException|AuthVerificationAlreadyUsedException */
+    /**
+     * @throws AuthVerificationAlreadyUsedException|AuthVerificationExpiredException
+     */
     private function assertVerificationUsable(AuthVerification $verification, DateTimeImmutable $now): void
     {
         if ($verification->isExpired($now)) {
@@ -419,7 +432,7 @@ readonly class AuthService
      * @throws RandomException
      */
     private function startAuthScenario(
-        \EugeneErg\Auths\Contracts\Scenario\ScenarioInterface $scenario,
+        ScenarioInterface $scenario,
         ProviderType $type,
         AuthContext $context,
         Action $action,
@@ -429,6 +442,7 @@ readonly class AuthService
 
         // Резолвим адрес
         $address = $context->address;
+
         if ($address === null && $userId !== null) {
             $address = $this->readAuthIdentityRepository->findPrimary($userId, $type)?->address;
         }
@@ -483,7 +497,7 @@ readonly class AuthService
                 throw new AuthVerificationInvalidException('Address required for SentCode.');
             }
 
-            $token = $this->writeAuthVerificationRepository->create(
+            return $this->writeAuthVerificationRepository->create(
                 type: $type,
                 code: new SentCode($context->code, $address),
                 createdAt: $now,
@@ -491,8 +505,6 @@ readonly class AuthService
                 action: $action,
                 userId: $userId,
             )->token;
-
-            return $token;
         }
 
         return $result;

@@ -22,8 +22,8 @@ interface ProviderCallbackInterface extends ProviderInterface
      * Обменивает OAuth code на идентификатор пользователя у провайдера.
      * Внутри делает запрос к провайдеру (token endpoint + userinfo).
      *
-     * @param string      $code     Код от провайдера из callback
-     * @param OAuthState  $state    State, сгенерированный нами ранее
+     * @param string $code Код от провайдера из callback
+     * @param OAuthState $state State, сгенерированный нами ранее
      * @param string|null $redirect redirect_uri, если требуется при обмене
      */
     public function exchangeCode(string $code, OAuthState $state, string|null $redirect): ChannelAddress;

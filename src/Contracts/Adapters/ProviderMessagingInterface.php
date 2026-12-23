@@ -17,10 +17,10 @@ use EugeneErg\Auths\ValueObjects\ScenarioStepExternalId;
 interface ProviderMessagingInterface extends ProviderInterface
 {
     /**
-     * @param ChannelAddress        $to      Адрес получателя
-     * @param ScenarioStepInterface $step    Шаг для рендеринга
-     * @param Action                $action  Контекст сценария ("вы подтверждаете перевод")
-     * @param string|null           $replyTo Внешний ID сообщения, на которое отвечаем
+     * @param ChannelAddress $to Адрес получателя
+     * @param ScenarioStepInterface $step Шаг для рендеринга
+     * @param Action $action Контекст сценария ("вы подтверждаете перевод")
+     * @param string|null $replyTo Внешний ID сообщения, на которое отвечаем
      *
      * @return ScenarioStepExternalId Внешний ID отправленного сообщения
      */
