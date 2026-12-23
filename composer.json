@@ -12,6 +12,9 @@
     "phpstan/phpstan": "^2.2",
     "phpunit/phpunit": "^12.5"
   },
+  "suggest": {
+    "phpunit/phpunit": "To check your own repositories with the traits of EugeneErg\\Auths\\Testing"
+  },
   "autoload": {
     "psr-4": {
       "EugeneErg\\Auths\\": "src/"
